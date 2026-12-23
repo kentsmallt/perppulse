@@ -1,0 +1,36 @@
+name: Update Live 6-Venue Perp Snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Fetch 6-exchange live perp snapshot
+        run: node scripts/fetch-snapshot.mjs
+
+      - name: Commit updated snapshot.json (triggers GitHub Pages)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet public/data/snapshot.json docs/data/snapshot.json; then
+            git add public/data/snapshot.json docs/data/snapshot.json
+            git commit -m "chore(data): refresh 6-venue perp funding snapshot"
+            git push
+          else
+            echo "Snapshot unchanged."
+          fi

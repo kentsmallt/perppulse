@@ -1,0 +1,12 @@
+{
+  "name": "perppulse",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PerpPulse — Cross-Exchange Perp Funding-Rate Arbitrage & Basis Scanner (Net of Fees)",
+  "scripts": {
+    "start": "node server.mjs",
+    "snapshot": "node scripts/fetch-snapshot.mjs",
+    "test": "node scripts/smoke_test.mjs"
+  }
+}

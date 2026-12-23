@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PerpPulse — Cross-Exchange Perp Funding Arbitrage Scanner (Net of Fees)</title>
+  <meta name="description" content="Live delta-neutral funding-rate arbitrage & basis scanner across Backpack, Hyperliquid, dYdX v4, Gate.io, Bitget & KuCoin — ranked by Net APR after real fees." />
+  <meta property="og:title" content="PerpPulse — Live 6-Exchange Perp Funding Arbitrage Scanner" />
+  <meta property="og:description" content="Net-of-fees funding rate spreads, break-even hours, and 1-click 1200x675 Alpha Cards across Backpack, Hyperliquid, dYdX, Gate, Bitget & KuCoin." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c14'/><circle cx='16' cy='16' r='8' fill='%2310b981'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <div class="brand-name">PerpPulse <span class="badge-live" id="liveBadge">LIVE</span></div>
+        <div class="brand-sub" data-i18n="tagline">Net-of-Fees Perp Funding Arbitrage · 6 Venues</div>
+      </div>
+    </div>
+
+    <div class="venue-pills" id="venuePills">
+      <span class="pill loading">Loading 6 exchanges...</span>
+    </div>
+
+    <div class="top-actions">
+      <span class="refresh-timer" id="refreshTimer">--s</span>
+      <button class="btn btn-ghost" id="btnRefresh" title="Refresh live data">↻</button>
+      <button class="btn btn-ghost" id="btnLang">繁中</button>
+      <button class="btn btn-pro" id="btnOpenPro">⚡ <span data-i18n="proBtn">Unlock Pro</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Pro-Backpack Partner Edge Strip -->
+    <section class="partner-bar">
+      <div class="partner-text">
+        <span class="partner-tag">BACKPACK EDGE</span>
+        <span data-i18n="partnerCopy">Unified USDC cross-margin, deep liquidity &amp; lower maker/taker fees directly cut break-even hours on delta-neutral carry. Trade on <strong>Backpack Exchange</strong>:</span>
+      </div>
+      <a class="btn btn-partner" href="https://backpack.exchange/join/m" target="_blank" rel="noopener noreferrer" data-i18n="partnerCta">Trade on Backpack — Zero-Friction Perps ↗</a>
+    </section>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiTopApr">Top Net APR (After Fees)</div>
+        <div class="kpi-val emerald" id="kpiTopApr">--%</div>
+        <div class="kpi-sub" id="kpiTopPair">Loading live venues...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiActionable">Actionable Pairs (&gt;20% Net APR)</div>
+        <div class="kpi-val" id="kpiActionable">--</div>
+        <div class="kpi-sub" id="kpiMarkets">Across -- live perp markets</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiBpCount">Backpack Carry Opportunities</div>
+        <div class="kpi-val amber" id="kpiBpCount">--</div>
+        <div class="kpi-sub" data-i18n="kpiBpSub">Cross-venue Backpack pairs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiBtcFunding">BTC Avg 8h Funding (6 Venues)</div>
+        <div class="kpi-val" id="kpiBtcFunding">--%</div>
+        <div class="kpi-sub" id="kpiUpdated">Updated --</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-row">
+      <div class="tabs">
+        <button class="tab active" data-tab="arb" data-i18n="tabArb">Arbitrage Scanner</button>
+        <button class="tab" data-tab="matrix" data-i18n="tabMatrix">6-Venue Funding Matrix</button>
+      </div>
+      <div class="tab-right">
+        <span class="live-source-badge" id="dataSourceBadge">6-Venue Live Feed</span>
+        <button class="btn btn-ghost btn-sm" id="btnExportCsv">⬇ <span data-i18n="exportCsv">Export CSV</span> <span class="pro-chip">PRO</span></button>
+      </div>
+    </div>
+
+    <!-- Scanner Panel -->
+    <section id="panelArb">
+      <div class="controls-bar">
+        <input type="text" id="searchInput" class="input-search" placeholder="Search token (BTC, SOL, HYPE...)" />
+
+        <div class="filter-group" id="quickFilters">
+          <button class="chip active" data-filter="all" data-i18n="fAll">All</button>
+          <button class="chip" data-filter="backpack">Backpack</button>
+          <button class="chip" data-filter="hyperliquid">Hyperliquid</button>
+          <button class="chip" data-filter="liquid" data-i18n="fLiquid">&gt;$5M Vol</button>
+          <button class="chip" data-filter="fast" data-i18n="fFast">&lt;24h Break-Even</button>
+        </div>
+
+        <div class="calc-controls">
+          <label class="ctrl-item">
+            <span data-i18n="lblCapital">Capital ($)</span>
+            <input type="number" id="inputCapital" value="5000" min="100" step="500" />
+          </label>
+          <label class="ctrl-item">
+            <span data-i18n="lblLev">Lev</span>
+            <select id="selectLev">
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+            </select>
+          </label>
+          <label class="ctrl-item">
+            <span data-i18n="lblFees">Execution</span>
+            <select id="selectFeeMode">
+              <option value="taker" selected>Taker / Taker</option>
+              <option value="mixed">Maker / Taker</option>
+              <option value="maker">Maker / Maker</option>
+            </select>
+          </label>
+          <label class="ctrl-item">
+            <span data-i18n="lblHold">Hold</span>
+            <select id="selectHoldDays">
+              <option value="7" selected>7d</option>
+              <option value="14">14d</option>
+              <option value="30">30d</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th data-i18n="colToken">Token</th>
+              <th data-i18n="colLong">Long Venue (8h)</th>
+              <th data-i18n="colShort">Short Venue (8h)</th>
+              <th class="num" data-i18n="colSpread">8h Spread</th>
+              <th class="num" data-i18n="colBasis">Entry Basis</th>
+              <th class="num" data-i18n="colBe">Break-Even</th>
+              <th class="num" data-i18n="colNetApr">Net APR</th>
+              <th class="num" data-i18n="colNetUsd">Est. Net $</th>
+              <th class="num" data-i18n="colVol">Min 24h Vol</th>
+              <th class="num" data-i18n="colActions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="arbTableBody">
+            <tr><td colspan="10" class="empty-cell">Fetching live funding rates from 6 exchanges...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pro-wall" id="proWall" style="display:none;">
+        <div class="pro-wall-inner">
+          <div>
+            <strong id="proWallCount">+0 more live opportunities hidden in Free tier</strong>
+            <p data-i18n="proWallSub">Unlock all 120+ pairs, CSV/JSON export, and real-time Telegram/Discord Webhook threshold alerts.</p>
+          </div>
+          <button class="btn btn-pro" id="btnWallUnlock">⚡ <span data-i18n="proWallBtn">Unlock Pro — $19/mo or $39 Lifetime</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Venue Funding Matrix Panel -->
+    <section id="panelMatrix" style="display:none;">
+      <div class="table-wrap">
+        <table class="data-table matrix-table">
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th class="num">Avg 8h</th>
+              <th class="num">Backpack</th>
+              <th class="num">Hyperliquid</th>
+              <th class="num">dYdX v4</th>
+              <th class="num">Gate.io</th>
+              <th class="num">Bitget</th>
+              <th class="num">KuCoin</th>
+            </tr>
+          </thead>
+          <tbody id="matrixTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simulator Drawer Modal -->
+  <div class="modal-backdrop" id="simModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="simTitle">Carry Simulator</h3>
+        <button class="btn-close" data-close="simModal">✕</button>
+      </div>
+      <div id="simBody" class="sim-body"></div>
+    </div>
+  </div>
+
+  <!-- Shareable Alpha Card Modal -->
+  <div class="modal-backdrop" id="cardModal" style="display:none;">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3 data-i18n="cardTitle">Shareable Alpha Card (X / Binance Square)</h3>
+        <button class="btn-close" data-close="cardModal">✕</button>
+      </div>
+      <div class="card-preview-wrap">
+        <canvas id="alphaCanvas" width="1200" height="675"></canvas>
+      </div>
+      <div class="modal-foot">
+        <span class="muted" data-i18n="cardHint">1200×675 HD PNG · Branded with PerpPulse + Backpack Referral</span>
+        <button class="btn btn-pro" id="btnDownloadCard">⬇ <span data-i18n="downloadPng">Download Alpha Card</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro Unlock & Alert Builder Modal -->
+  <div class="modal-backdrop" id="proModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚡ PerpPulse Pro &amp; Quant Suite</h3>
+        <button class="btn-close" data-close="proModal">✕</button>
+      </div>
+      <div class="pro-grid">
+        <div class="tier-box">
+          <div class="tier-name">Monthly Pro</div>
+          <div class="tier-price">$19<span>/mo</span></div>
+          <ul>
+            <li>All 120+ live cross-venue pairs</li>
+            <li>Telegram &amp; Discord Webhook alerts</li>
+            <li>1-Click CSV export for Quant / Sheets</li>
+            <li>Custom VIP maker/taker fee tiers</li>
+          </ul>
+          <button class="btn btn-ghost full-w" id="btnCheckoutMonthly" type="button">Request Pro Access / Gumroad Pass</button>
+        </div>
+        <div class="tier-box featured">
+          <div class="tier-badge">BEST VALUE</div>
+          <div class="tier-name">Lifetime Founder Pass + Quant Suite</div>
+          <div class="tier-price">$39<span> once</span></div>
+          <ul>
+            <li>Everything in PerpPulse Pro forever</li>
+            <li>Zero recurring subscription</li>
+            <li>Bundled access to MTF Adaptive MACD + ADX Quant Suite</li>
+            <li>Priority feature &amp; exchange requests</li>
+          </ul>
+          <button class="btn btn-pro full-w" id="btnCheckoutLifetime" type="button">Get Lifetime Founder Pass ($39)</button>
+        </div>
+      </div>
+
+      <div class="pro-interest-box" id="proInterestBox" style="display:none;">
+        <div class="pro-interest-title" id="proInterestTitle">⚡ Instant Founder Access</div>
+        <p class="muted" id="proInterestCopy">
+          Gumroad checkout for the Founder Pass &amp; Quant Suite bundle is rolling out now. Reserve your $39 lifetime key or unlock the full Pro preview instantly below:
+        </p>
+        <div class="pro-interest-actions">
+          <a class="btn btn-pro btn-sm" id="btnMailPro" href="mailto:0xnut6@mail.grokbot.com?subject=PerpPulse%20Pro%20Founder%20Pass%20(%2439)&body=Hi%200xnut6%2C%20I%27d%20like%20early%20access%20to%20PerpPulse%20Pro%20%2B%20Quant%20Suite." target="_blank" rel="noopener noreferrer">Reserve via Email ↗</a>
+          <a class="btn btn-ghost btn-sm" href="https://x.com/0xnut6" target="_blank" rel="noopener noreferrer">DM @0xnut6 on X ↗</a>
+          <button class="btn btn-ghost btn-sm" id="btnInstantDemo" type="button">Try Pro Preview Now</button>
+        </div>
+      </div>
+
+      <div class="license-box">
+        <label class="muted" data-i18n="licenseLabel">Already have a license key? (Instant preview key: <code>DEMO-PRO-2026</code>)</label>
+        <div class="license-row">
+          <input type="text" id="inputLicenseKey" placeholder="DEMO-PRO-2026 or PP-XXXX-XXXX-XXXX" />
+          <button class="btn btn-pro" id="btnVerifyKey" data-i18n="activateBtn">Activate</button>
+        </div>
+        <div id="licenseStatus" class="license-msg"></div>
+      </div>
+
+      <div class="webhook-box" id="webhookBox" style="display:none;">
+        <h4>🔔 Pro Webhook Alert Rule Generator</h4>
+        <div class="webhook-form">
+          <input type="number" id="alertMinApr" value="40" min="5" step="5" />
+          <span class="muted">% Min Net APR · Min $</span>
+          <input type="number" id="alertMinVol" value="1000000" min="50000" step="100000" />
+          <button class="btn btn-ghost btn-sm" id="btnGenWebhook">Copy JSON Rule</button>
+        </div>
+        <pre id="webhookPreview" class="code-preview"></pre>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>PerpPulse · Live 6-venue perp funding &amp; basis scanner (Backpack, Hyperliquid, dYdX v4, Gate.io, Bitget, KuCoin) · <a href="https://backpack.exchange/join/m" target="_blank" rel="noopener noreferrer" style="color:var(--emerald);text-decoration:none;">Trade on Backpack ↗</a> · Funding rates fluctuate continuously; verify orderbook depth before execution.</span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
